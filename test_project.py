@@ -1,6 +1,7 @@
+import csv
 import pytest
 import config
-from main import 읽기, 정제, 수면시간_변환
+from main import 읽기, 정제, 수면시간_변환, 결과_내보내기
 
 
 설정 = config.설정()
@@ -73,3 +74,58 @@ def test_invalid_time():
 def test_missing_file(tmp_path):
     with pytest.raises(RuntimeError):
         읽기(tmp_path / "없는파일.csv")
+
+
+# 10. CSV 파일 생성 확인
+def test_export_file(tmp_path):
+    경로 = tmp_path / "result.csv"
+    남김 = [("2026-03-03", "밤잠", 8)]
+
+    결과_내보내기(남김, 설정, 경로)
+
+    assert 경로.exists()
+    assert 경로.read_bytes().startswith(b"\xef\xbb\xbf")
+
+
+# 11. CSV 분석 결과 확인
+def test_export_content(tmp_path):
+    경로 = tmp_path / "result.csv"
+
+    남김 = [
+        ("2026-03-03", "밤잠", 8),
+        ("2026-03-04", "밤잠", 6),
+        ("2026-03-05", "낮잠", 2)
+    ]
+
+    결과_내보내기(남김, 설정, 경로)
+
+    with open(경로, encoding="utf-8-sig") as f:
+        결과 = list(csv.DictReader(f))
+
+    assert len(결과) == 2
+    assert 결과[0]["분류"] == "밤잠"
+    assert float(결과[0]["합계"]) == 14
+    assert int(결과[0]["건수"]) == 2
+    assert float(결과[0]["최댓값"]) == 8
+    assert float(결과[0]["평균"]) == 7
+    assert 결과[0]["단위"] == "시간"
+
+    assert 결과[1]["분류"] == "낮잠"
+    assert float(결과[1]["합계"]) == 2
+    assert int(결과[1]["건수"]) == 1
+    assert float(결과[1]["최댓값"]) == 2
+    assert float(결과[1]["평균"]) == 2
+
+
+# 12. 분석할 데이터가 없는 경우
+def test_export_empty(tmp_path):
+    경로 = tmp_path / "result.csv"
+
+    결과_내보내기([], 설정, 경로)
+
+    with open(경로, encoding="utf-8-sig") as f:
+        결과 = list(csv.reader(f))
+
+    assert 결과 == [
+        ["분류", "합계", "건수", "최댓값", "평균", "단위"]
+    ]

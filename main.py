@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""기록 CSV를 읽어 분류별로 묶어 보는 프로그램."""
+"""기록 CSV를 읽어 분석하고 결과를 저장하는 프로그램."""
 
 import csv
 import re
@@ -111,6 +111,30 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 결과_내보내기(남김, 설정, 경로="result.csv"):
+    """분류별 분석 결과를 CSV 파일로 저장한다."""
+    합계, 건수, 최대 = 분류별_통계(남김)
+
+    with open(경로, "w", encoding="utf-8-sig", newline="") as f:
+        작성기 = csv.writer(f)
+
+        작성기.writerow([
+            "분류", "합계", "건수", "최댓값", "평균", "단위"
+        ])
+
+        for 분류 in sorted(합계, key=lambda k: -합계[k]):
+            평균 = 합계[분류] / 건수[분류]
+
+            작성기.writerow([
+                분류,
+                합계[분류],
+                건수[분류],
+                최대[분류],
+                round(평균, 2),
+                설정["단위"]
+            ])
+
+
 def main():
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
@@ -125,6 +149,9 @@ def main():
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
     분석하고_출력하기(남김, 설정)
+
+    결과_내보내기(남김, 설정)
+    print("\n분석 결과 저장 완료: result.csv")
 
 
 if __name__ == "__main__":
