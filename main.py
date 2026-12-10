@@ -20,8 +20,8 @@ def 읽기(경로):
         with open(경로, encoding="utf-8") as f:
             for 행 in csv.DictReader(f):
                 행들.append(행)
-    except:
-        return []
+    except (OSError, UnicodeError) as e:
+        raise RuntimeError(f"파일 읽기 오류: {경로}") from e
     return 행들
 
 
@@ -44,7 +44,7 @@ def 정제(행들, 설정):
             버림["숫자가 아님"] += 1
             continue
 
-        if 값 < 0 or 값 >= 설정["최댓값"]:
+        if 값 < 0 or 값 > 설정["최댓값"]:
             버림["범위 밖"] += 1
             continue
 
