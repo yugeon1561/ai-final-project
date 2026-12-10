@@ -24,7 +24,25 @@ def 읽기(경로):
         raise RuntimeError(f"파일 읽기 오류: {경로}") from e
     return 행들
 
+def 수면시간_변환(원값):
+    import re
 
+    if not re.fullmatch(r"[0-9]{2}:[0-9]{2}~[0-9]{2}:[0-9]{2}", 원값):
+        raise ValueError("잘못된 시간 형식")
+
+    시작, 종료 = 원값.split("~")
+    시작시, 시작분 = map(int, 시작.split(":"))
+    종료시, 종료분 = map(int, 종료.split(":"))
+
+    if not (0 <= 시작시 < 24 and 0 <= 종료시 < 24
+            and 0 <= 시작분 < 60 and 0 <= 종료분 < 60):
+        raise ValueError("잘못된 시각")
+
+    시작시간 = 시작시 * 60 + 시작분
+    종료시간 = 종료시 * 60 + 종료분
+
+    차이 = (종료시간 - 시작시간) % 1440
+    return 차이 / 60
 def 정제(행들, 설정):
     """쓸 수 없는 행을 걸러 내고 (날짜, 분류, 수치) 목록으로 바꾼다."""
     남김 = []
@@ -39,7 +57,10 @@ def 정제(행들, 설정):
             continue
 
         try:
-            값 = int(원값)
+            if 설정["이름"] == "수면기록" and "~" in 원값:
+                값 = 수면시간_변환(원값.strip())
+            else:
+                값 = int(원값)
         except ValueError:
             버림["숫자가 아님"] += 1
             continue
